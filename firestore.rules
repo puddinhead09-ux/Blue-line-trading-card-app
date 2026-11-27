@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStashList(stash) {
+      return stash is list
+        && stash.size() <= 50
+        && (stash.size() == 0 || (stash[0] is string && stash.hasOnly(['series1', 'hobby', 'artifacts', 'thecup'])));
+    }
+
+    function isValidSavedMethods(saved) {
+      return saved is map
+        && saved.keys().hasOnly(['paypal', 'venmo', 'apple_pay', 'google_pay', 'defaultPayment', 'defaultPayout'])
+        && (!('paypal' in saved) || (saved.paypal is string && saved.paypal.size() <= 120))
+        && (!('venmo' in saved) || (saved.venmo is string && saved.venmo.size() <= 120))
+        && (!('apple_pay' in saved) || (saved.apple_pay is string && saved.apple_pay.size() <= 120))
+        && (!('google_pay' in saved) || (saved.google_pay is string && saved.google_pay.size() <= 120))
+        && (!('defaultPayment' in saved) || (saved.defaultPayment is string && saved.defaultPayment in ['paypal', 'venmo', 'apple_pay', 'google_pay', 'wallet']))
+        && (!('defaultPayout' in saved) || (saved.defaultPayout is string && saved.defaultPayout in ['paypal', 'venmo', 'apple_pay', 'google_pay']));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'bankroll', 'totalSpent', 'rewardsEarned', 'totalCashedOut', 'stash', 'savedMethods', 'muted', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'bankroll', 'totalSpent', 'rewardsEarned', 'totalCashedOut', 'stash', 'savedMethods', 'muted', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.bankroll is number && data.bankroll >= 0 && data.bankroll <= 10000000
+        && data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 10000000
+        && data.rewardsEarned is number && data.rewardsEarned >= 0 && data.rewardsEarned <= 10000000
+        && data.totalCashedOut is number && data.totalCashedOut >= 0 && data.totalCashedOut <= 10000000
+        && isValidStashList(data.stash)
+        && isValidSavedMethods(data.savedMethods)
+        && data.muted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRarity(rarity) {
+      return rarity is string && rarity in [
+        'Base',
+        'Canvas Insert',
+        'Young Ice RC',
+        'Ice Refractor',
+        'Jersey Relic',
+        'Patch Auto',
+        'Black Shield 1/1'
+      ];
+    }
+
+    function isValidPackType(packType) {
+      return packType is string && packType in ['series1', 'hobby', 'artifacts', 'thecup'];
+    }
+
+    function isValidCollectedCard(data, userId, cardId) {
+      return data.keys().hasAll(['instanceId', 'ownerId', 'playerId', 'seasonYear', 'rarity', 'pulledAt', 'packType', 'value', 'locked', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['instanceId', 'ownerId', 'playerId', 'seasonYear', 'rarity', 'serialNumber', 'serialMax', 'pulledAt', 'packType', 'value', 'locked', 'tradeId', 'fromTradeId', 'createdAt', 'updatedAt'])
+        && data.instanceId is string && data.instanceId == cardId && isValidId(data.instanceId)
+        && data.ownerId is string && data.ownerId == userId
+        && data.playerId is string && data.playerId.size() >= 1 && data.playerId.size() <= 40
+        && data.seasonYear is string && data.seasonYear.size() >= 4 && data.seasonYear.size() <= 12
+        && isValidRarity(data.rarity)
+        && (!('serialNumber' in data) || (data.serialNumber is number && data.serialNumber >= 1 && data.serialNumber <= 99))
+        && (!('serialMax' in data) || (data.serialMax is number && data.serialMax >= 1 && data.serialMax <= 99))
+        && data.pulledAt is number && data.pulledAt > 0
+        && isValidPackType(data.packType)
+        && data.value is number && data.value >= 1 && data.value <= 1000000
+        && data.locked is bool
+        && (!('tradeId' in data) || isValidId(data.tradeId))
+        && (!('fromTradeId' in data) || isValidId(data.fromTradeId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletTransaction(data, userId, txId) {
+      return data.keys().hasAll(['id', 'ownerId', 'type', 'method', 'amount', 'description', 'timestamp', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'type', 'method', 'amount', 'description', 'recipient', 'timestamp', 'createdAt'])
+        && data.id is string && data.id == txId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.type is string && data.type in ['purchase', 'sale', 'deposit', 'cashout', 'reward']
+        && data.method is string && data.method in ['paypal', 'venmo', 'apple_pay', 'google_pay', 'wallet']
+        && data.amount is number && data.amount >= 1 && data.amount <= 1000000
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 140
+        && (!('recipient' in data) || (data.recipient is string && data.recipient.size() <= 120))
+        && data.timestamp is number && data.timestamp > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'collectionValue', 'totalCards', 'uniquePlayers', 'hitsCount', 'bestCardSummary', 'bestCardValue', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'collectionValue', 'totalCards', 'uniquePlayers', 'hitsCount', 'bestCardSummary', 'bestCardValue', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.collectionValue is number && data.collectionValue >= 0 && data.collectionValue <= 100000000
+        && data.totalCards is number && data.totalCards >= 0 && data.totalCards <= 100000
+        && data.uniquePlayers is number && data.uniquePlayers >= 0 && data.uniquePlayers <= 64
+        && data.hitsCount is number && data.hitsCount >= 0 && data.hitsCount <= 100000
+        && data.bestCardSummary is string && data.bestCardSummary.size() <= 120
+        && data.bestCardValue is number && data.bestCardValue >= 0 && data.bestCardValue <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradeCardSnapshot(card) {
+      return card is map
+        && card.keys().hasAll(['instanceId', 'playerId', 'seasonYear', 'rarity', 'pulledAt', 'packType', 'value'])
+        && card.keys().hasOnly(['instanceId', 'playerId', 'seasonYear', 'rarity', 'serialNumber', 'serialMax', 'pulledAt', 'packType', 'value'])
+        && isValidId(card.instanceId)
+        && card.playerId is string && card.playerId.size() >= 1 && card.playerId.size() <= 40
+        && card.seasonYear is string && card.seasonYear.size() >= 4 && card.seasonYear.size() <= 12
+        && isValidRarity(card.rarity)
+        && (!('serialNumber' in card) || (card.serialNumber is number && card.serialNumber >= 1 && card.serialNumber <= 99))
+        && (!('serialMax' in card) || (card.serialMax is number && card.serialMax >= 1 && card.serialMax <= 99))
+        && card.pulledAt is number && card.pulledAt > 0
+        && isValidPackType(card.packType)
+        && card.value is number && card.value >= 1 && card.value <= 1000000;
+    }
+
+    function isValidTradeCreate(data, tradeId) {
+      return data.keys().hasAll(['id', 'creatorId', 'creatorName', 'offeredCard', 'requestedPlayerId', 'requestedMinRarity', 'status', 'timestamp', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'creatorId', 'creatorName', 'offeredCard', 'requestedPlayerId', 'requestedMinRarity', 'note', 'status', 'timestamp', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == tradeId && isValidId(data.id)
+        && data.creatorId is string && data.creatorId == request.auth.uid
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+        && isValidTradeCardSnapshot(data.offeredCard)
+        && data.requestedPlayerId is string && data.requestedPlayerId.size() >= 1 && data.requestedPlayerId.size() <= 40
+        && isValidRarity(data.requestedMinRarity)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 120))
+        && data.status == 'open'
+        && data.timestamp is number && data.timestamp > 0
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bankroll',
+          'totalSpent',
+          'rewardsEarned',
+          'totalCashedOut',
+          'stash',
+          'savedMethods',
+          'muted',
+          'displayName',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /cards/{cardId} {
+        allow get: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(cardId)
+          && isValidCollectedCard(incoming(), userId, cardId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && (
+            isOwner(userId)
+            || (
+              isSignedIn()
+              && 'fromTradeId' in incoming()
+              && get(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.status == 'open'
+              && getAfter(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.status == 'completed'
+              && get(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.creatorId == userId
+              && getAfter(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.acceptedByUid == request.auth.uid
+              && incoming().playerId == getAfter(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.receivedCard.playerId
+              && incoming().rarity == getAfter(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.receivedCard.rarity
+              && incoming().value == getAfter(/databases/$(database)/documents/trades/$(incoming().fromTradeId)).data.receivedCard.value
+            )
+          );
+        allow update: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && isValidCollectedCard(incoming(), userId, cardId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().instanceId == existing().instanceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['locked', 'tradeId', 'updatedAt'])
+          && (!('tradeId' in incoming()) || incoming().locked == false)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId)
+          && isValidId(cardId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            (
+              isOwner(userId)
+              && existing().ownerId == request.auth.uid
+              && existing().locked == false
+              && !('tradeId' in existing())
+            )
+            || (
+              isSignedIn()
+              && existing().ownerId == userId
+              && 'tradeId' in existing()
+              && get(/databases/$(database)/documents/trades/$(existing().tradeId)).data.status == 'open'
+              && getAfter(/databases/$(database)/documents/trades/$(existing().tradeId)).data.status == 'completed'
+              && get(/databases/$(database)/documents/trades/$(existing().tradeId)).data.creatorId == userId
+              && getAfter(/databases/$(database)/documents/trades/$(existing().tradeId)).data.acceptedByUid == request.auth.uid
+              && existing().instanceId == get(/databases/$(database)/documents/trades/$(existing().tradeId)).data.offeredCard.instanceId
+            )
+          );
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && isValidWalletTransaction(incoming(), userId, txId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /trades/{tradeId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(tradeId)
+        && isSignedIn()
+        && isValidTradeCreate(incoming(), tradeId)
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isValidId(tradeId)
+        && isSignedIn()
+        && existing().status == 'open'
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().creatorId == request.auth.uid
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          || (
+            existing().creatorId != request.auth.uid
+            && incoming().status == 'completed'
+            && incoming().acceptedByUid == request.auth.uid
+            && incoming().acceptedByName is string
+            && incoming().acceptedByName.size() >= 1
+            && incoming().acceptedByName.size() <= 60
+            && isValidTradeCardSnapshot(incoming().receivedCard)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'acceptedByName', 'receivedCard', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+  }
+}

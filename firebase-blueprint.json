@@ -1,0 +1,314 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private collector profile, wallet balance, spend rewards, saved payment/withdrawal options, and unopened pack queue.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "bankroll": {
+          "type": "number"
+        },
+        "totalSpent": {
+          "type": "number"
+        },
+        "rewardsEarned": {
+          "type": "number"
+        },
+        "totalCashedOut": {
+          "type": "number"
+        },
+        "stash": {
+          "type": "array",
+          "description": "Bounded queue of unopened pack IDs (max 50)."
+        },
+        "savedMethods": {
+          "type": "object",
+          "description": "Saved PayPal, Venmo, Apple Pay, Google Pay handles and default payment/withdrawal selections."
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "bankroll", "totalSpent", "rewardsEarned", "totalCashedOut", "stash", "savedMethods", "muted", "createdAt", "updatedAt"]
+    },
+    "CollectedCard": {
+      "title": "CollectedCard",
+      "description": "Individual NHL trading card owned by a collector.",
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "seasonYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12
+        },
+        "rarity": {
+          "type": "string",
+          "enum": ["Base", "Canvas Insert", "Young Ice RC", "Ice Refractor", "Jersey Relic", "Patch Auto", "Black Shield 1/1"]
+        },
+        "serialNumber": {
+          "type": "number"
+        },
+        "serialMax": {
+          "type": "number"
+        },
+        "pulledAt": {
+          "type": "number"
+        },
+        "packType": {
+          "type": "string",
+          "enum": ["series1", "hobby", "artifacts", "thecup"]
+        },
+        "value": {
+          "type": "number"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "tradeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromTradeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["instanceId", "ownerId", "playerId", "seasonYear", "rarity", "pulledAt", "packType", "value", "locked", "createdAt", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable financial ledger record for pack purchases, $20/$5 spend rewards, card buyback sales, deposits, and payouts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["purchase", "sale", "deposit", "cashout", "reward"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["paypal", "venmo", "apple_pay", "google_pay", "wallet"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "recipient": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "timestamp": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "type", "method", "amount", "description", "timestamp", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public collector standings derived from user card picks (zero PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "collectionValue": {
+          "type": "number"
+        },
+        "totalCards": {
+          "type": "number"
+        },
+        "uniquePlayers": {
+          "type": "number"
+        },
+        "hitsCount": {
+          "type": "number"
+        },
+        "bestCardSummary": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bestCardValue": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "collectionValue", "totalCards", "uniquePlayers", "hitsCount", "bestCardSummary", "bestCardValue", "updatedAt"]
+    },
+    "PlatformTrade": {
+      "title": "PlatformTrade",
+      "description": "Peer-to-peer NHL card trade offer listed on the platform trading block.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "offeredCard": {
+          "type": "object"
+        },
+        "requestedPlayerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "requestedMinRarity": {
+          "type": "string",
+          "enum": ["Base", "Canvas Insert", "Young Ice RC", "Ice Refractor", "Jersey Relic", "Patch Auto", "Black Shield 1/1"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "completed", "cancelled"]
+        },
+        "acceptedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "acceptedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "receivedCard": {
+          "type": "object"
+        },
+        "timestamp": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "creatorId", "creatorName", "offeredCard", "requestedPlayerId", "requestedMinRarity", "status", "timestamp", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user collector profile, wallet balance, spend rewards, saved payment methods, and unopened pack stash."
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/CollectedCard" },
+      "description": "Collector's NHL cards subcollection."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable wallet transaction ledger subcollection."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Authenticated-readable collector standings based on card picks."
+    },
+    "/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/PlatformTrade" },
+      "description": "Platform-wide peer-to-peer NHL card trade offers and completed swaps."
+    }
+  }
+}

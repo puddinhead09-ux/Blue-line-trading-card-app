@@ -1,0 +1,8 @@
+{
+  "name": "Blue Line",
+  "description": "Collect, rip, and trade NHL hockey card packs, Young Ice rookies, refractors, and patch autographs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

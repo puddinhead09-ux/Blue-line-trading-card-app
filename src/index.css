@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Barlow Condensed', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #090E16;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.14), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 85% 15%, rgba(225, 29, 72, 0.08), transparent 65%),
+      radial-gradient(circle at 50% 50%, rgba(30, 58, 138, 0.09) 0%, transparent 75%);
+    background-attachment: fixed;
+    color: #F1F5F9;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Card Perspective & Flip Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Holographic Foil Shimmer */
+@keyframes holo-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.holo-foil-overlay {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(56, 189, 248, 0.25) 35%,
+    rgba(244, 63, 94, 0.22) 48%,
+    rgba(251, 191, 36, 0.26) 60%,
+    rgba(52, 211, 153, 0.2) 72%,
+    transparent 85%
+  );
+  background-size: 220% 220%;
+  animation: holo-sweep 6s ease infinite;
+}
+
+.gold-foil-overlay {
+  background: linear-gradient(
+    125deg,
+    transparent 20%,
+    rgba(251, 191, 36, 0.32) 42%,
+    rgba(254, 243, 199, 0.4) 50%,
+    rgba(217, 119, 6, 0.28) 58%,
+    transparent 80%
+  );
+  background-size: 220% 220%;
+  animation: holo-sweep 4.5s ease infinite;
+}
+
+.jersey-mesh-pattern {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+    radial-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 1px);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+}
+
+.canvas-grain-pattern {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(15, 23, 42, 0.03) 0px,
+    rgba(15, 23, 42, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  ),
+  repeating-linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.03) 0px,
+    rgba(15, 23, 42, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.text-wrap-balance {
+  text-wrap: balance;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-foil-overlay,
+  .gold-foil-overlay {
+    animation: none;
+  }
+}
